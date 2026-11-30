@@ -1,0 +1,34 @@
+name: Build Spatial3D WASM SIMD
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'spatial3d_simd.cpp'
+      - '.github/workflows/build-wasm.yml'
+  workflow_dispatch:
+
+jobs:
+  build-wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: latest
+
+      - name: Compile Spatial3D WASM (SIMD128 + Single-File Glue)
+        run: |
+          emcc spatial3d_simd.cpp -O3 -msimd128 -fno-math-errno \
+            -sMODULARIZE=1 -sEXPORT_NAME=Spatial3D -sSINGLE_FILE=1 \
+            -sALLOW_MEMORY_GROWTH=1 \
+            -sEXPORTED_FUNCTIONS="['_malloc','_free','_sa_wasm_create','_sa_wasm_destroy','_sa_wasm_set_tables','_sa_wasm_set_head_pose','_sa_wasm_set_room','_sa_wasm_set_source_world','_sa_wasm_get_input_ptr','_sa_wasm_get_out_l_ptr','_sa_wasm_get_out_r_ptr','_sa_wasm_render']" \
+            -o spatial3d_simd.js
+
+      - name: Upload spatial3d_simd.js artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: spatial3d-wasm-simd
+          path: spatial3d_simd.js
